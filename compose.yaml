@@ -1,0 +1,26 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      AGENCY_REPOSITORY_BACKEND: sqlite
+      AGENCY_DATABASE_PATH: /app/data/agency.db
+      AGENCY_LLM_PROVIDER: fake
+      AGENCY_CORS_ORIGINS: '["http://localhost:3000"]'
+    ports:
+      - "8000:8000"
+    volumes:
+      - agency-data:/app/data
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+
+volumes:
+  agency-data:
