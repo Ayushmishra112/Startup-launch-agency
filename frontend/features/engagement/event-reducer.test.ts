@@ -51,6 +51,13 @@ describe("engagement event reducer", () => {
     expect(state.lastEventId).toBe(0);
   });
 
+  it("does not claim to be connecting to a run that has already ended", () => {
+    expect(hydrateSnapshot(snapshot).connection).toBe("connecting");
+    for (const status of ["completed", "failed", "cancelled"] as const) {
+      expect(hydrateSnapshot({ ...snapshot, status }).connection).toBe("offline");
+    }
+  });
+
   it("applies agent events once and ignores replayed event ids", () => {
     const initial = hydrateSnapshot(snapshot);
     const event: AgencyEvent = {

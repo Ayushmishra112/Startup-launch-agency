@@ -1,23 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { DiscussionList } from "@/components/discussion/discussion-list";
+import { CouncilStage, speakerAt } from "@/components/council/council-stage";
+import { Minutes, VERB } from "@/components/council/minutes";
+import { SeatPanel } from "@/components/council/seat-panel";
+import { Speech } from "@/components/council/speech";
+import { usePlayback } from "@/components/council/use-playback";
+import { VerdictScroll } from "@/components/council/verdict-scroll";
 import { AppHeader } from "@/components/engagement/app-header";
-import { FullReport } from "@/components/report/full-report";
-import { VerdictPanel } from "@/components/report/verdict-panel";
-import { RouteMap } from "@/components/route/route-map";
-import { StopDocument } from "@/components/route/stop-document";
-import { followStop, type RouteView, type StopId } from "@/features/engagement/route";
+import { isDecided, SEATS, type CouncilView, type SeatId } from "@/features/engagement/council";
 import type { LiveEngagementState } from "@/features/engagement/types";
 
 const STATUS = { active: "Active", completed: "Complete", failed: "Failed", cancelled: "Cancelled" } as const;
-const LONG_IDEA = 180;
 
-function scrollTarget(target: Element | null) {
+function scrollToReport() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+  document.getElementById("report")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
 }
 
 export function Workspace({
@@ -31,97 +31,114 @@ export function Workspace({
   onRetry: () => void;
   state: LiveEngagementState;
 }) {
-  const [picked, setPicked] = useState<StopId | null>(null);
-  const [showAll, setShowAll] = useState(false);
-  const documentRef = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<SeatId | null>(null);
   const { engagement } = state;
-  const view: RouteView = { engagement, members: state.members, events: state.events, sections: state.sections };
-  const completed = engagement.status === "completed";
+  const view: CouncilView = { engagement, members: state.members, events: state.events, sections: state.sections };
+  const { at, playing, behind, toggle, goTo, step, restart } = usePlayback(view, open !== null);
+  const decided = isDecided(view, at);
   const stopped = engagement.status === "failed" || engagement.status === "cancelled";
-  const selected = picked ?? followStop(view);
-  const long = engagement.idea.length > LONG_IDEA;
-  const previousStatus = useRef(engagement.status);
-  const Heading = completed ? "p" : "h1";
+  const ended = decided || (stopped && !behind);
+  const event = view.events[at];
+  const speaker = speakerAt(view, at);
+  const total = view.events.length;
 
-  // A run that finishes while you watch jumps to its answer.
   useEffect(() => {
-    if (previousStatus.current === "active" && completed) window.scrollTo(0, 0);
-    previousStatus.current = engagement.status;
-  }, [completed, engagement.status]);
-
-  function select(id: StopId) {
-    if (completed) {
-      const section = document.getElementById(`r-${id}`);
-      if (section) scrollTarget(section);
-      else window.scrollTo(0, 0);
-      return;
+    function onKey(key: KeyboardEvent) {
+      if (key.key === "Escape") setOpen(null);
+      if (key.key === "ArrowRight") step(1);
+      if (key.key === "ArrowLeft") step(-1);
     }
-    setPicked(id);
-    if (window.matchMedia("(max-width: 1099px)").matches) scrollTarget(documentRef.current);
-  }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
-  const brief = (
-    <div className="idea">
-      <div>
-        <p className="client">{engagement.client}</p>
-        {/* Once finished, the verdict is the headline and the brief steps back. */}
-        <Heading className={long && !showAll ? "clamped" : undefined}>{engagement.idea}</Heading>
-        {long ? (
-          <button className="textlink" onClick={() => setShowAll(!showAll)} type="button">
-            {showAll ? "Show less" : "Show the full brief"}
-          </button>
-        ) : null}
-      </div>
-      <p className="progress">
-        <b>
-          {engagement.completedSections} of {engagement.totalSections} sections ready
-        </b>
-        {engagement.phase}
-      </p>
-    </div>
-  );
+  const overlay = open ? (
+    <SeatPanel
+      client={engagement.client}
+      idea={engagement.idea}
+      onClose={() => setOpen(null)}
+      seat={SEATS.find((seat) => seat.id === open)!}
+      turn={at}
+      view={view}
+    />
+  ) : decided ? (
+    <VerdictScroll
+      engagementId={engagement.id}
+      onRead={scrollToReport}
+      review={state.sections.find((section) => section.id === "review")}
+    />
+  ) : speaker ? (
+    <Speech
+      name={event?.senderName ?? speaker.name}
+      objection={event?.kind === "challenge"}
+      seat={speaker}
+      text={event?.message ?? (stopped ? "We stopped before anything was said. Retry to run the session again." : "Give us a moment. I am reading your brief.")}
+      verb={event ? VERB[event.kind] : "chairs the table"}
+    />
+  ) : null;
 
   return (
     <>
-      <AppHeader state={`${STATUS[engagement.status]}, ${state.connection}`}>
+      <AppHeader state={`${STATUS[engagement.status]}, ${state.connection}. ${engagement.phase}`}>
+        {total ? <span className="count">{at + 1} of {total}</span> : null}
+        <button className="ctl" disabled={at <= 0} onClick={() => step(-1)} type="button">Back</button>
+        <button className="ctl" disabled={!behind} onClick={toggle} type="button">{playing ? "Pause" : "Play"}</button>
+        <button className="ctl" disabled={!behind} onClick={() => step(1)} type="button">Next</button>
+        {engagement.status === "completed" && behind ? (
+          <button className="ctl" onClick={() => goTo(total - 1)} type="button">Skip to verdict</button>
+        ) : null}
         {engagement.status === "active" ? (
-          <button className="btn" disabled={actionPending} onClick={onCancel} type="button">
-            Stop
-          </button>
+          <button className="ctl" disabled={actionPending} onClick={onCancel} type="button">Stop</button>
         ) : null}
         {stopped ? (
-          <button className="btn solid" disabled={actionPending} onClick={onRetry} type="button">
+          <button
+            className="ctl strong"
+            disabled={actionPending}
+            onClick={() => {
+              setOpen(null);
+              restart();
+              onRetry();
+            }}
+            type="button"
+          >
             Retry
           </button>
         ) : null}
-        <Link className="btn" href="/">
-          New brief
-        </Link>
+        <Link className="ctl" href="/">New brief</Link>
       </AppHeader>
       {state.error ? <p className="notice" role="alert">{state.error}</p> : null}
-      <main className="wrap">
-        {brief}
-        {completed ? (
-          <VerdictPanel engagementId={engagement.id} review={state.sections.find((section) => section.id === "review")} />
-        ) : null}
-        <RouteMap onSelect={select} selected={completed ? null : selected} view={view} />
-        <div className="below">
-          {completed ? (
-            <FullReport sections={state.sections} />
-          ) : (
-            <div ref={documentRef}>
-              <StopDocument
-                id={selected}
-                idea={engagement.idea}
-                onFollow={() => setPicked(null)}
-                onSelect={select}
-                picked={picked !== null}
-                view={view}
+      <main className="council">
+        <CouncilStage onSelect={setOpen} open={open} turn={at} view={view}>
+          {overlay}
+        </CouncilStage>
+        <div className="speechcard">{overlay}</div>
+        <footer className="dock">
+          <button className="idea" onClick={() => setOpen("you")} type="button">
+            <b>{engagement.client}</b>
+            <span>{engagement.idea}</span>
+          </button>
+          <div className="ticks" role="group" aria-label="Turns in the discussion">
+            {view.events.map((item, index) => (
+              <button
+                aria-current={index === at ? "step" : undefined}
+                aria-label={`Turn ${index + 1}, ${item.senderName}`}
+                className={`${index < at ? "past" : index === at ? "at" : ""} ${item.kind === "challenge" ? "challenge" : ""}`}
+                key={item.id}
+                onClick={() => {
+                  setOpen(null);
+                  goTo(index);
+                }}
+                type="button"
               />
-            </div>
-          )}
-          <DiscussionList view={view} />
-        </div>
+            ))}
+          </div>
+        </footer>
+        {total ? (
+          <Minutes
+            events={view.events.slice(0, at + 1)}
+            sections={ended ? view.sections.filter((section) => section.status !== "queued") : []}
+          />
+        ) : null}
       </main>
     </>
   );

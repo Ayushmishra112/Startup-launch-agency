@@ -74,7 +74,7 @@ export function hydrateSnapshot(snapshot: EngagementSnapshotDto): LiveEngagement
     events: snapshot.messages.map(mapMessage),
     sections: snapshot.report_sections.map(mapSection),
     lastEventId: snapshot.last_event_id,
-    connection: "connecting",
+    connection: snapshot.status === "active" ? "connecting" : "offline",
     error: null,
   };
 }
