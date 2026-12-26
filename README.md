@@ -40,7 +40,15 @@ No API key is needed. By default the app runs in demo mode, which returns the sa
 docker compose up --build
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3001`.
+
+If port 3001 is taken, pick another one:
+
+```bash
+WEB_PORT=4000 docker compose up --build
+```
+
+In PowerShell, run `$env:WEB_PORT=4000` first.
 
 ### Without Docker
 
@@ -63,7 +71,7 @@ npm install
 npm run dev
 ```
 
-The app runs at `http://localhost:3000` and the API at `http://localhost:8000`.
+The app runs at `http://localhost:3001` and the API at `http://localhost:8000`.
 
 ## Use a real model
 
