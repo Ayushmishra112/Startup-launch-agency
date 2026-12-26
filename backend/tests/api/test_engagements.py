@@ -129,13 +129,13 @@ def test_local_development_origins_can_create_engagements() -> None:
         response = client.options(
             "/api/v1/engagements",
             headers={
-                "Origin": "http://127.0.0.1:3000",
+                "Origin": "http://127.0.0.1:3001",
                 "Access-Control-Request-Method": "POST",
             },
         )
 
     assert response.status_code == 200
-    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:3000"
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:3001"
 
 
 def test_cancel_and_retry_actions_expose_terminal_control_contracts() -> None:

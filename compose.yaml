@@ -5,7 +5,7 @@ services:
       AGENCY_REPOSITORY_BACKEND: sqlite
       AGENCY_DATABASE_PATH: /app/data/agency.db
       AGENCY_LLM_PROVIDER: fake
-      AGENCY_CORS_ORIGINS: '["http://localhost:3000"]'
+      AGENCY_CORS_ORIGINS: '["http://localhost:${WEB_PORT:-3001}"]'
     ports:
       - "8000:8000"
     volumes:
@@ -20,7 +20,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      - "3000:3000"
+      - "${WEB_PORT:-3001}:3000"
 
 volumes:
   agency-data:

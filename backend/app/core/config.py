@@ -7,7 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "AI Startup Launch Agency API"
     api_v1_prefix: str = "/api/v1"
-    cors_origins: List[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    cors_origins: List[str] = ["http://localhost:3001", "http://127.0.0.1:3001"]
     demo_step_delay: float = 0.65
     sse_heartbeat_seconds: float = 15.0
     repository_backend: Literal["memory", "sqlite"] = "sqlite"
