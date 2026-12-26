@@ -136,6 +136,30 @@ describe("engagement event reducer", () => {
     expect(failed.error).toBe("Agency execution failed");
   });
 
+  it.each([
+    ["engagement.failed", "failed", "Execution interrupted"],
+    ["engagement.cancelled", "cancelled", "Cancelled by user"],
+  ] as const)("marks working agents as broken on %s, as the backend does", (eventType, status, task) => {
+    const initial = hydrateSnapshot({
+      ...snapshot,
+      agents: {
+        ...snapshot.agents,
+        reviewer: { ...snapshot.agents.ceo, id: "reviewer", status: "waiting", current_task: "Waiting for assignment" },
+      },
+    });
+
+    const ended = reduceAgencyEvent(initial, {
+      event_id: 1,
+      engagement_id: "eng-test",
+      event_type: eventType,
+      timestamp: "2026-07-12T10:01:00Z",
+      payload: { status, phase: "Ended", client: "New engagement", error: "Agency execution failed" },
+    } as AgencyEvent);
+
+    expect(ended.members[0]).toMatchObject({ status: "error", currentTask: task });
+    expect(ended.members[1]).toMatchObject({ status: "waiting", currentTask: "Waiting for assignment" });
+  });
+
   it("adds discussion messages and replaces report sections", () => {
     const initial = hydrateSnapshot(snapshot);
     const messageEvent: AgencyEvent = {

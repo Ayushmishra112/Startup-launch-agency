@@ -50,10 +50,11 @@ export function RouteMap({
         }
         const member = memberFor(stop.id, view);
         const status = stopStatus(stop.id, view);
+        const sentBack = targets.includes(stop.id);
         return (
           <button
             aria-current={selected === stop.id ? "true" : undefined}
-            aria-label={`${stop.title}, ${member?.name}, ${member?.title}, ${status}`}
+            aria-label={`${stop.title}, ${member?.name}, ${member?.title}, ${status}${sentBack ? ", sent back once" : ""}`}
             className={`stop ${stopState(stop.id, view)}${selected === stop.id ? " selected" : ""}${branchClass(stop)}`}
             key={stop.id}
             onClick={() => onSelect?.(stop.id)}
@@ -65,7 +66,7 @@ export function RouteMap({
             <b>{stop.title}</b>
             <span className="who">
               {member?.name}
-              {targets.includes(stop.id) ? <span className="sent">, sent back once</span> : null}
+              {sentBack ? <span className="sent">, sent back once</span> : null}
             </span>
             <span className="what">{status}</span>
           </button>

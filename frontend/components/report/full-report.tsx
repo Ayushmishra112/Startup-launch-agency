@@ -11,7 +11,7 @@ export function FullReport({ sections }: { sections: ReportSection[] }) {
               `Section ${Number(section.number)}`,
               section.owner,
               section.status === "ready" ? null : section.status,
-              section.confidence ? `${section.confidence}% confidence` : null,
+              section.confidence === undefined ? null : `${section.confidence}% confidence`,
               section.updatedAt,
             ]
               .filter(Boolean)

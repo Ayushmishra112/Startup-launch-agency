@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AgentStatus, DiscussionKind } from "../../types/engagement";
-import { activityLine, edgeState, followStop, referenceTopic, returnTargets, STOPS, stopState, stopStatus, type RouteView } from "./route";
+import { activityLine, edgeState, followStop, referenceTopic, returnTargets, STOPS, stopState, stopStatus, waitingNote, type RouteView } from "./route";
 
 const AGENTS = ["ceo", "business-analyst", "market-research", "competitor-analysis", "product-manager", "technical-architect", "go-to-market", "reviewer"] as const;
 const SECTIONS = ["business", "market", "competition", "product", "technical", "gtm", "review"];
@@ -64,8 +64,12 @@ describe("returnTargets", () => {
     expect(returnTargets(view({ agents: { "market-research": "working" } }))).toEqual([]);
   });
 
+  it("ignores the moment between a section arriving and its agent being marked done", () => {
+    expect(returnTargets(view({ agents: { "business-analyst": "working" }, ready: ["business"] }))).toEqual([]);
+  });
+
   it("names any specialist that was sent back, during and after the revision", () => {
-    expect(returnTargets(view({ agents: { "market-research": "working" }, ready: ["market"] }))).toEqual(["market"]);
+    expect(returnTargets(view({ agents: { "market-research": "working" }, ready: ["market"], messages: [["reviewer", "challenge"]] }))).toEqual(["market"]);
     expect(returnTargets(view({ messages: [["go-to-market", "revision"], ["technical-architect", "revision"]] }))).toEqual(["technical", "gtm"]);
   });
 });
@@ -109,6 +113,23 @@ describe("stopStatus", () => {
     expect(stopStatus("brief", state)).toBe("Done");
     expect(stopStatus("market", state)).toBe("Stopped");
     expect(stopStatus("market", view({ status: "failed", agents: { "market-research": "error" } }))).toBe("Failed");
+  });
+});
+
+describe("zero confidence", () => {
+  it("is shown rather than treated as missing", () => {
+    const state = view({ agents: { reviewer: "completed" } });
+    state.members.find((member) => member.id === "reviewer")!.confidence = 0;
+    expect(stopStatus("review", state)).toBe("0% confidence");
+  });
+});
+
+describe("waitingNote", () => {
+  it("promises a start only while the run is active", () => {
+    expect(waitingNote("review", view())).toBe("Name reviewer starts when the work before it arrives.");
+    for (const status of ["cancelled", "failed"] as const) {
+      expect(waitingNote("review", view({ status }))).toBe("Name reviewer did not start. Retry the run to get this.");
+    }
   });
 });
 

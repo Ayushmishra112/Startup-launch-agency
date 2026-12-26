@@ -19,7 +19,9 @@ export function VerdictPanel({ engagementId, review }: { engagementId: string; r
           <a className="btn solid" href={engagementReportUrl(engagementId)}>
             Export .md
           </a>
-          {review?.confidence ? <span>Independently reviewed, {review.confidence}% confidence in this recommendation</span> : null}
+          {review?.confidence === undefined ? null : (
+            <span>Independently reviewed, {review.confidence}% confidence in this recommendation</span>
+          )}
         </div>
       </div>
       <dl>

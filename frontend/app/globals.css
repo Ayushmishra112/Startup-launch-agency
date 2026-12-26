@@ -31,13 +31,13 @@ h1 { font-weight: 900; line-height: 1.05; letter-spacing: -0.01em; }
 .brand { font-weight: 900; font-size: 22px; margin-right: auto; white-space: nowrap; }
 .state { color: var(--soft); font-size: 15px; }
 .btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 2px solid var(--ink); font-weight: 800; white-space: nowrap; }
-.btn:hover { background: var(--ink); color: #fff; }
+.btn:hover:not(:disabled) { background: var(--ink); color: #fff; }
 .btn.solid { background: var(--ink); color: #fff; }
-.btn.solid:hover { background: var(--live); border-color: var(--live); }
+.btn.solid:hover:not(:disabled) { background: var(--live); border-color: var(--live); }
 .btn:disabled { border-color: var(--unlit); background: #fff; color: var(--soft); cursor: not-allowed; }
 .textlink { min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .notice { background: #fdeeec; color: var(--alarm); font-weight: 800; padding: 10px 16px; text-align: center; }
-.center { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
+.center { min-height: calc(100dvh - 67px); display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; text-align: center; }
 .center h1 { font-size: 32px; }
 
 /* Start screen */

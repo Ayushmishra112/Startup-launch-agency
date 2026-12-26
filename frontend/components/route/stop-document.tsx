@@ -1,4 +1,4 @@
-import { memberFor, sectionFor, stopById, stopState, type RouteView, type StopId } from "@/features/engagement/route";
+import { memberFor, sectionFor, stopById, stopState, waitingNote, type RouteView, type StopId } from "@/features/engagement/route";
 
 export function StopDocument({
   id,
@@ -28,7 +28,7 @@ export function StopDocument({
     member?.name,
     member?.title,
     hasText ? member?.currentTask.replace(/\.$/, "") : null,
-    section?.confidence ? `${section.confidence}% confidence` : null,
+    section?.confidence === undefined ? null : `${section.confidence}% confidence`,
     section?.updatedAt,
   ].filter(Boolean);
 
@@ -50,9 +50,7 @@ export function StopDocument({
       ) : (
         <>
           <p className="lede">
-            {state === "working" || state === "error"
-              ? member?.currentTask
-              : `${member?.name} starts when the work before it arrives.`}
+            {state === "working" || state === "error" ? member?.currentTask : waitingNote(id, view)}
           </p>
           {inputs.length ? (
             <>

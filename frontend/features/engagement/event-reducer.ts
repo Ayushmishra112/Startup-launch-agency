@@ -79,6 +79,14 @@ export function hydrateSnapshot(snapshot: EngagementSnapshotDto): LiveEngagement
   };
 }
 
+// The stream sends no agent updates when a run ends badly, so apply what the
+// backend saves: whoever was working is now in error.
+function interrupt(members: AgencyMember[], currentTask: string): AgencyMember[] {
+  return members.map((member) =>
+    member.status === "working" ? { ...member, status: "error", currentTask } : member,
+  );
+}
+
 export function reduceAgencyEvent(
   state: LiveEngagementState,
   event: AgencyEvent,
@@ -120,6 +128,10 @@ export function reduceAgencyEvent(
     case "engagement.cancelled":
       return {
         ...base,
+        members:
+          event.event_type === "engagement.cancelled"
+            ? interrupt(state.members, "Cancelled by user")
+            : state.members,
         engagement: {
           ...state.engagement,
           client: event.payload.client,
@@ -133,6 +145,7 @@ export function reduceAgencyEvent(
       return {
         ...base,
         error: event.payload.error,
+        members: interrupt(state.members, "Execution interrupted"),
         engagement: {
           ...state.engagement,
           client: event.payload.client,

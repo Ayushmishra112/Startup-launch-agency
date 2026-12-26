@@ -103,9 +103,17 @@ export function stopStatus(id: StopId, view: RouteView): string {
     case "completed": {
       // The brief is a handoff, so it carries no score of its own.
       const confidence = id === "brief" ? undefined : memberFor(id, view)?.confidence;
-      return confidence ? `${confidence}% confidence` : "Done";
+      return confidence === undefined ? "Done" : `${confidence}% confidence`;
     }
   }
+}
+
+/** What a stop with nothing to read and nothing under way says about itself. */
+export function waitingNote(id: StopId, view: RouteView): string {
+  const name = memberFor(id, view)?.name;
+  return view.engagement.status === "active"
+    ? `${name} starts when the work before it arrives.`
+    : `${name} did not start. Retry the run to get this.`;
 }
 
 export function edgeState(from: StopId, to: StopId, view: RouteView): "idle" | "done" | "live" {
@@ -116,10 +124,13 @@ export function edgeState(from: StopId, to: StopId, view: RouteView): "idle" | "
 }
 
 export function returnTargets(view: RouteView): StopId[] {
+  // A section arrives just before its agent is marked done, so "working with a
+  // section" only means rework once the reviewer has challenged something.
+  const challenged = view.events.some((event) => event.kind === "challenge");
   return STOPS.filter(({ id, agentId }) => {
     if (!RETURN_PATHS[id]) return false;
     const revised = view.events.some((event) => event.kind === "revision" && event.senderId === agentId);
-    const reworking = stopState(id, view) === "working" && Boolean(sectionFor(id, view));
+    const reworking = challenged && stopState(id, view) === "working" && Boolean(sectionFor(id, view));
     return revised || reworking;
   }).map((stop) => stop.id);
 }
