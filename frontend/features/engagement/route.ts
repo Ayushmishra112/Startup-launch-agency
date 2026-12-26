@@ -10,6 +10,8 @@ export interface Stop {
   agentId: AgentRole;
   sectionId?: string;
   title: string;
+  /** Shown before a run exists, when there are no agent names yet. */
+  role: string;
   /** Position in the 1344 x 350 map drawing. */
   x: number;
   y: number;
@@ -26,15 +28,15 @@ export interface RouteView {
 
 // Mirrors the order of work in the backend's agent runner.
 export const STOPS: Stop[] = [
-  { id: "brief", agentId: "ceo", title: "The brief", x: 60, y: 160, builtOn: [] },
-  { id: "business", agentId: "business-analyst", sectionId: "business", title: "Business thesis", x: 235, y: 160, builtOn: ["brief"] },
-  { id: "market", agentId: "market-research", sectionId: "market", title: "Market", x: 440, y: 50, builtOn: ["business"], branch: true },
-  { id: "competition", agentId: "competitor-analysis", sectionId: "competition", title: "Competition", x: 440, y: 265, builtOn: ["business"], branch: true },
-  { id: "product", agentId: "product-manager", sectionId: "product", title: "MVP definition", x: 665, y: 160, builtOn: ["market", "competition"] },
-  { id: "technical", agentId: "technical-architect", sectionId: "technical", title: "Technical plan", x: 885, y: 50, builtOn: ["product"], branch: true },
-  { id: "gtm", agentId: "go-to-market", sectionId: "gtm", title: "Go-to-market", x: 885, y: 265, builtOn: ["product"], branch: true },
-  { id: "review", agentId: "reviewer", sectionId: "review", title: "Review", x: 1100, y: 160, builtOn: ["technical", "gtm"] },
-  { id: "verdict", agentId: "ceo", title: "Verdict", x: 1275, y: 160, builtOn: ["review"] },
+  { id: "brief", agentId: "ceo", title: "The brief", role: "Engagement CEO", x: 60, y: 160, builtOn: [] },
+  { id: "business", agentId: "business-analyst", sectionId: "business", title: "Business thesis", role: "Business Analyst", x: 235, y: 160, builtOn: ["brief"] },
+  { id: "market", agentId: "market-research", sectionId: "market", title: "Market", role: "Market Research", x: 440, y: 50, builtOn: ["business"], branch: true },
+  { id: "competition", agentId: "competitor-analysis", sectionId: "competition", title: "Competition", role: "Competitive Intelligence", x: 440, y: 265, builtOn: ["business"], branch: true },
+  { id: "product", agentId: "product-manager", sectionId: "product", title: "MVP definition", role: "Product Strategy", x: 665, y: 160, builtOn: ["market", "competition"] },
+  { id: "technical", agentId: "technical-architect", sectionId: "technical", title: "Technical plan", role: "Technical Architecture", x: 885, y: 50, builtOn: ["product"], branch: true },
+  { id: "gtm", agentId: "go-to-market", sectionId: "gtm", title: "Go-to-market", role: "Go-to-Market", x: 885, y: 265, builtOn: ["product"], branch: true },
+  { id: "review", agentId: "reviewer", sectionId: "review", title: "Review", role: "Quality & Review", x: 1100, y: 160, builtOn: ["technical", "gtm"] },
+  { id: "verdict", agentId: "ceo", title: "Verdict", role: "Engagement CEO", x: 1275, y: 160, builtOn: ["review"] },
 ];
 
 export const EDGES: Array<{ from: StopId; to: StopId; d: string }> = [
@@ -82,9 +84,28 @@ export function stopState(id: StopId, view: RouteView): AgentStatus {
   }
   if (id === "verdict") {
     if (status === "completed") return "completed";
-    return status === "active" && phase === "Executive synthesis" ? "working" : "waiting";
+    if (status === "active") return phase === "Executive synthesis" ? "working" : "waiting";
+    // Stopped or failed with the review already in: the summary is what broke.
+    return sectionFor("review", view) ? "error" : "waiting";
   }
   return memberFor(id, view)?.status ?? "waiting";
+}
+
+/** The label under a stop on the map. */
+export function stopStatus(id: StopId, view: RouteView): string {
+  switch (stopState(id, view)) {
+    case "waiting":
+      return "Waiting";
+    case "working":
+      return "Working";
+    case "error":
+      return view.engagement.status === "cancelled" ? "Stopped" : "Failed";
+    case "completed": {
+      // The brief is a handoff, so it carries no score of its own.
+      const confidence = id === "brief" ? undefined : memberFor(id, view)?.confidence;
+      return confidence ? `${confidence}% confidence` : "Done";
+    }
+  }
 }
 
 export function edgeState(from: StopId, to: StopId, view: RouteView): "idle" | "done" | "live" {
@@ -133,4 +154,10 @@ export function activityLine(view: RouteView): string {
       return stop && member ? `${member.name} is working on ${stop.title}` : "Preparing the next assignment";
     }
   }
+}
+
+/** "Finding · Market research" reads as "Market research"; artifact and revision ids are dropped. */
+export function referenceTopic(reference?: string): string | null {
+  const topic = reference?.split(" · ").pop();
+  return topic && !/^(artifact|revision)-/.test(topic) ? topic : null;
 }

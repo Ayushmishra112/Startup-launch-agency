@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 
-import { DashboardShell } from "@/components/engagement/dashboard-shell";
+import { AppHeader } from "@/components/engagement/app-header";
+import { Workspace } from "@/components/engagement/workspace";
 import {
   cancelEngagement,
   getEngagement,
@@ -78,34 +79,32 @@ export function LiveDashboard({ engagementId }: { engagementId: string }) {
 
   if (loadError) {
     return (
-      <main className="grid min-h-dvh place-items-center bg-canvas px-6 text-center">
-        <div>
-          <p className="text-sm font-medium text-ink">Engagement unavailable</p>
-          <p className="mt-2 max-w-sm text-[12px] leading-5 text-muted">{loadError} Check that the agency API is available, then try again.</p>
-          <Link className="mt-5 inline-flex min-h-11 items-center rounded-md bg-accent px-4 text-[11px] font-semibold text-canvas" href="/">Open a new brief</Link>
-        </div>
-      </main>
+      <>
+        <AppHeader />
+        <main className="center">
+          <h1>Engagement unavailable</h1>
+          <p>{loadError} Check that the agency API is running, then reload.</p>
+          <Link className="btn solid" href="/">Open a new brief</Link>
+        </main>
+      </>
     );
   }
 
   if (!state) {
     return (
-      <main className="grid min-h-dvh place-items-center bg-canvas px-6">
-        <div className="text-center">
-          <div className="mx-auto flex w-fit gap-1.5" aria-hidden="true">
-            <span className="size-1.5 animate-signal rounded-full bg-accent" />
-            <span className="size-1.5 animate-signal rounded-full bg-accent [animation-delay:180ms]" />
-            <span className="size-1.5 animate-signal rounded-full bg-accent [animation-delay:360ms]" />
-          </div>
-          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.15em] text-muted">Opening the agency room</p>
-        </div>
-      </main>
+      <>
+        <AppHeader />
+        <main className="center">
+          <p role="status">Opening the engagement…</p>
+        </main>
+      </>
     );
   }
 
   return (
-    <DashboardShell
+    <Workspace
       actionPending={actionPending}
+      key={engagementId}
       onCancel={() => void runAction("cancel")}
       onRetry={() => void runAction("retry")}
       state={state}

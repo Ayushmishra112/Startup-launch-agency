@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { AgentStatus, DiscussionKind } from "../../types/engagement";
-import { activityLine, edgeState, followStop, returnTargets, STOPS, stopState, type RouteView } from "./route";
+import { activityLine, edgeState, followStop, referenceTopic, returnTargets, STOPS, stopState, stopStatus, type RouteView } from "./route";
 
 const AGENTS = ["ceo", "business-analyst", "market-research", "competitor-analysis", "product-manager", "technical-architect", "go-to-market", "reviewer"] as const;
 const SECTIONS = ["business", "market", "competition", "product", "technical", "gtm", "review"];
@@ -35,6 +35,14 @@ describe("stopState", () => {
     expect(stopState("verdict", view({ agents: { ceo: "working" } }))).toBe("waiting");
     expect(stopState("verdict", view({ phase: "Executive synthesis" }))).toBe("working");
     expect(stopState("verdict", view({ status: "completed" }))).toBe("completed");
+  });
+});
+
+describe("stopState after an interrupted summary", () => {
+  it("marks the verdict as broken when the run ends after the final review", () => {
+    expect(stopState("verdict", view({ status: "cancelled", ready: ["review"] }))).toBe("error");
+    expect(stopState("verdict", view({ status: "failed", ready: ["review"] }))).toBe("error");
+    expect(stopState("verdict", view({ status: "cancelled", ready: ["business"] }))).toBe("waiting");
   });
 });
 
@@ -84,5 +92,31 @@ describe("followStop and activityLine", () => {
 describe("STOPS", () => {
   it("covers every report section once", () => {
     expect(STOPS.flatMap((stop) => (stop.sectionId ? [stop.sectionId] : []))).toEqual(SECTIONS);
+  });
+});
+
+describe("stopStatus", () => {
+  it("shows the agent's own confidence, not the confidence of the section", () => {
+    const state = view({ agents: { reviewer: "completed" }, ready: ["review"] });
+    state.members.find((member) => member.id === "reviewer")!.confidence = 88;
+    state.sections.find((section) => section.id === "review")!.confidence = 86;
+    expect(stopStatus("review", state)).toBe("88% confidence");
+  });
+
+  it("leaves the brief as done and names a stopped or failed stop", () => {
+    const state = view({ status: "cancelled", agents: { "market-research": "error" }, messages: [["ceo", "assignment"]] });
+    state.members[0].confidence = 86;
+    expect(stopStatus("brief", state)).toBe("Done");
+    expect(stopStatus("market", state)).toBe("Stopped");
+    expect(stopStatus("market", view({ status: "failed", agents: { "market-research": "error" } }))).toBe("Failed");
+  });
+});
+
+describe("referenceTopic", () => {
+  it("keeps the topic and hides internal ids", () => {
+    expect(referenceTopic("Finding · Market research")).toBe("Market research");
+    expect(referenceTopic("Decision · artifact-11")).toBeNull();
+    expect(referenceTopic("Revision · revision-product")).toBeNull();
+    expect(referenceTopic(undefined)).toBeNull();
   });
 });
