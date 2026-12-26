@@ -2,7 +2,7 @@
 
 Give it a startup idea and watch a team of AI agents work on it. A CEO agent scopes the brief, seven specialists research, challenge and revise the work, and you get a final recommendation you can export as Markdown.
 
-![A completed engagement: agent roster, live discussion and the finished report](docs/screenshot.png)
+![Eight AI agents seated at a long table, the reviewer raising an objection](docs/screenshot.png)
 
 *Demo mode, using built-in sample responses.*
 
@@ -25,7 +25,7 @@ graph LR
   I --> K[CEO recommendation]
 ```
 
-- **Live progress:** findings, challenges and revisions stream to the dashboard as they happen.
+- **A council you can watch:** the agents sit round one table and speak in turn, at a pace you can read. Pause, step back, or open anyone's paper.
 - **Independent review:** the Reviewer looks for contradictions and can ask each specialist for one revision.
 - **Traceable output:** each piece of work records the earlier work it was based on.
 - **Recoverable runs:** cancel or retry an engagement. Saved progress survives a server restart.
@@ -127,9 +127,15 @@ backend/app/
 └── api/v1/          # HTTP routes
 frontend/
 ├── app/             # Pages
-├── components/      # Roster, discussion and report UI
+├── components/      # The council table, report and transcript
+├── public/council/  # Baked artwork and its credits
+├── scripts/         # Rebuilds the artwork
 └── features/        # Engagement state and live event handling
 ```
+
+## Artwork
+
+The characters are [Open Peeps](https://www.openpeeps.com) by Pablo Stanley (CC0), drawn through [react-peeps](https://github.com/CeamKrier/react-peeps) (MIT). See `frontend/public/council/CREDITS.txt`.
 
 ## Limits
 
